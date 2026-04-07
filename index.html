@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papa's Bistro - Luxury Catering</title>
+  <link rel="icon" href="assets/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// BRAND TOKENS
+const brand = {
+  burgundy: "#5C110B",
+  burgundyLight: "#7A1E14",
+  champagne: "#BAAE99",
+  champagneMuted: "#C8BEAC",
+  tan: "#B0A590",
+  cream: "#ECE6D9",
+  creamLight: "#F5F2ED",
+  charcoal: "#2A2A2A",
+  white: "#FFFFFF",
+  black: "#0D0D0D",
+};
+
+// INTERSECTION OBSERVER HOOK
+function useInView(options = {}) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { setInView(true); obs.unobserve(el); } },
+      { threshold: 0.15, ...options }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, inView];
+}
+
+// ANIMATED SECTION WRAPPER
+function Reveal({ children, delay = 0, className = "" }) {
+  const [ref, inView] = useInView();
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0)" : "translateY(40px)",
+        transition: `opacity 0.8s cubic-bezier(0.16,1,0.3,1) ${delay}s, transform 0.8s cubic-bezier(0.16,1,0.3,1) ${delay}s`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// NAVIGATION
+function Nav({ scrolled, mobileOpen, setMobileOpen }) {
+  const links = [
+    { label: "Home", href: "#home" },
+    { label: "About", href: "#about" },
+    { label: "Services", href: "#services" },
+    { label: "Menu", href: "#menu" },
+    { label: "Gallery", href: "#gallery" },
+    { label: "Contact", href: "#contact" },
+  ];
+
+  return (
+    <nav
+      style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000,
+        background: scrolled ? "rgba(92,17,11,0.97)" : "transparent",
+        backdropFilter: scrolled ? "blur(12px)" : "none",
+        borderBottom: scrolled ? "1px solid rgba(186,174,153,0.2)" : "none",
+        transition: "all 0.5s cubic-bezier(0.16,1,0.3,1)",
+        padding: scrolled ? "12px 0" : "24px 0",
+      }}
+    >
+      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <a href="#home" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{
+            width: 40, height: 40, borderRadius: "50%", border: `2px solid ${brand.champagne}`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, color: brand.champagne,
+          }}>P</div>
+          <span style={{
+            fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 600,
+            color: brand.white, letterSpacing: 2, textTransform: "uppercase",
+          }}>Papa's Bistro</span>
+        </a>
+
+        <div style={{ display: "flex", gap: 36, alignItems: "center" }} className="nav-desktop">
+          {links.map(l => (
+            <a key={l.href} href={l.href} style={{
+              textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+              fontSize: 15, letterSpacing: 1.5, textTransform: "uppercase",
+              color: brand.champagneMuted, fontWeight: 500, transition: "color 0.3s",
+            }}
+              onMouseEnter={e => e.target.style.color = brand.white}
+              onMouseLeave={e => e.target.style.color = brand.champagneMuted}
+            >{l.label}</a>
+          ))}
+          <a href="#contact" style={{
+            textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 14, letterSpacing: 1.5, textTransform: "uppercase",
+            color: brand.burgundy, fontWeight: 600,
+            background: brand.champagne, padding: "10px 24px", borderRadius: 2,
+            transition: "all 0.3s",
+          }}
+            onMouseEnter={e => { e.target.style.background = brand.white; }}
+            onMouseLeave={e => { e.target.style.background = brand.champagne; }}
+          >Get a Quote</a>
+        </div>
+
+        <button
+          className="nav-mobile-toggle"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          style={{
+            display: "none", background: "none", border: "none", cursor: "pointer",
+            flexDirection: "column", gap: 5, padding: 8,
+          }}
+        >
+          {[0,1,2].map(i => (
+            <span key={i} style={{
+              display: "block", width: 24, height: 2, background: brand.champagne,
+              transition: "all 0.3s",
+              transform: mobileOpen ? (i === 0 ? "rotate(45deg) translateY(7px)" : i === 2 ? "rotate(-45deg) translateY(-7px)" : "scaleX(0)") : "none",
+            }} />
+          ))}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div style={{
+          position: "absolute", top: "100%", left: 0, right: 0,
+          background: "rgba(92,17,11,0.98)", backdropFilter: "blur(20px)",
+          padding: "24px 32px", display: "flex", flexDirection: "column", gap: 20,
+        }}>
+          {links.map(l => (
+            <a key={l.href} href={l.href} onClick={() => setMobileOpen(false)} style={{
+              textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+              fontSize: 18, letterSpacing: 2, textTransform: "uppercase",
+              color: brand.cream, fontWeight: 500,
+            }}>{l.label}</a>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+// HERO
+function Hero() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setTimeout(() => setLoaded(true), 100); }, []);
+
+  return (
+    <section id="home" style={{
+      position: "relative", minHeight: "100vh", display: "flex", alignItems: "center",
+      justifyContent: "center", overflow: "hidden", background: brand.black,
+    }}>
+      <div style={{
+        position: "absolute", inset: -20,
+        backgroundImage: "url(assets/images/slider/1.jpg)",
+        backgroundSize: "cover", backgroundPosition: "center",
+        filter: "brightness(0.35) saturate(0.8)",
+        transform: "scale(1.05)",
+        transition: "transform 12s ease-out",
+      }} />
+
+      <div style={{
+        position: "absolute", inset: 0,
+        background: "linear-gradient(180deg, rgba(92,17,11,0.4) 0%, rgba(13,13,13,0.7) 100%)",
+      }} />
+
+      <div style={{ position: "relative", zIndex: 2, textAlign: "center", padding: "0 24px", maxWidth: 900 }}>
+        <div style={{
+          opacity: loaded ? 1 : 0, transform: loaded ? "translateY(0)" : "translateY(30px)",
+          transition: "all 1s cubic-bezier(0.16,1,0.3,1) 0.3s",
+        }}>
+          <div style={{
+            fontFamily: "'Cormorant Garamond', serif", fontSize: 14, letterSpacing: 6,
+            textTransform: "uppercase", color: brand.champagne, marginBottom: 24, fontWeight: 500,
+          }}>Est. 2000 · Luxury Catering</div>
+        </div>
+
+        <h1 style={{
+          fontFamily: "'Playfair Display', serif", fontSize: "clamp(42px, 7vw, 86px)",
+          fontWeight: 400, color: brand.white, lineHeight: 1.1, margin: 0,
+          opacity: loaded ? 1 : 0, transform: loaded ? "translateY(0)" : "translateY(40px)",
+          transition: "all 1.2s cubic-bezier(0.16,1,0.3,1) 0.5s",
+        }}>
+          Where Every Event<br />
+          <span style={{ fontStyle: "italic", color: brand.champagne }}>Becomes Unforgettable</span>
+        </h1>
+
+        <p style={{
+          fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(18px, 2.5vw, 24px)",
+          color: "rgba(236,230,217,0.7)", marginTop: 28, lineHeight: 1.7, fontWeight: 300,
+          opacity: loaded ? 1 : 0, transform: loaded ? "translateY(0)" : "translateY(30px)",
+          transition: "all 1s cubic-bezier(0.16,1,0.3,1) 0.8s",
+        }}>
+          Weddings · Quinceañeras · Corporate · Special Events
+        </p>
+
+        <div style={{
+          display: "flex", gap: 16, justifyContent: "center", marginTop: 48, flexWrap: "wrap",
+          opacity: loaded ? 1 : 0, transform: loaded ? "translateY(0)" : "translateY(20px)",
+          transition: "all 1s cubic-bezier(0.16,1,0.3,1) 1s",
+        }}>
+          <a href="#services" style={{
+            textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 15, letterSpacing: 2, textTransform: "uppercase",
+            color: brand.burgundy, fontWeight: 600,
+            background: brand.champagne, padding: "16px 40px",
+            transition: "all 0.4s", borderRadius: 2,
+          }}
+            onMouseEnter={e => { e.target.style.background = brand.white; e.target.style.transform = "translateY(-2px)"; }}
+            onMouseLeave={e => { e.target.style.background = brand.champagne; e.target.style.transform = "translateY(0)"; }}
+          >Explore Our Services</a>
+          <a href="#contact" style={{
+            textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 15, letterSpacing: 2, textTransform: "uppercase",
+            color: brand.champagne, fontWeight: 500,
+            border: "1px solid rgba(186,174,153,0.4)", padding: "16px 40px",
+            transition: "all 0.4s", borderRadius: 2,
+          }}
+            onMouseEnter={e => { e.target.style.borderColor = brand.champagne; e.target.style.transform = "translateY(-2px)"; }}
+            onMouseLeave={e => { e.target.style.borderColor = "rgba(186,174,153,0.4)"; e.target.style.transform = "translateY(0)"; }}
+          >Free Consultation</a>
+        </div>
+      </div>
+
+      <div style={{
+        position: "absolute", bottom: 40, left: "50%", transform: "translateX(-50%)",
+        display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+        opacity: loaded ? 0.5 : 0, transition: "opacity 1.5s ease 1.5s",
+      }}>
+        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 11, letterSpacing: 3, textTransform: "uppercase", color: brand.champagne }}>Scroll</span>
+        <div style={{ width: 1, height: 40, background: `linear-gradient(to bottom, ${brand.champagne}, transparent)`, animation: "scrollPulse 2s ease infinite" }} />
+      </div>
+    </section>
+  );
+}
+
+// ABOUT
+function About() {
+  return (
+    <section id="about" style={{ background: brand.creamLight, padding: "120px 24px", overflow: "hidden" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }} className="about-grid">
+        <Reveal>
+          <div style={{ position: "relative" }}>
+            <div style={{
+              position: "absolute", top: -20, left: -20, width: 120, height: 120,
+              border: `2px solid ${brand.champagne}`, borderRadius: 2, zIndex: 0,
+            }} />
+            <img
+              src="assets/images/gallery/specialevents.jpg"
+              alt="Elegant catering setup"
+              style={{ width: "100%", height: 500, objectFit: "cover", position: "relative", zIndex: 1, borderRadius: 2 }}
+            />
+            <div style={{
+              position: "absolute", bottom: -20, right: -20, background: brand.burgundy,
+              padding: "24px 32px", zIndex: 2, borderRadius: 2,
+            }}>
+              <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 48, fontWeight: 700, color: brand.champagne }}>26+</span>
+              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 14, color: brand.cream, display: "block", letterSpacing: 2, textTransform: "uppercase" }}>Years of Excellence</span>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.2}>
+          <div>
+            <span style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 4,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600,
+            }}>Our Story</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 48px)",
+              fontWeight: 400, color: brand.burgundy, lineHeight: 1.2, margin: "16px 0 28px",
+            }}>
+              Tradition Meets<br /><span style={{ fontStyle: "italic" }}>Luxury</span>
+            </h2>
+            <p style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 19, lineHeight: 1.8,
+              color: brand.charcoal, marginBottom: 20,
+            }}>
+              Papa's Bistro has been in the catering industry for over 26 years. We take pride in our ability to turn an idea into a spectacular event that will leave you and your guests mesmerized by the luxury and attention to detail.
+            </p>
+            <p style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 19, lineHeight: 1.8,
+              color: brand.charcoal, marginBottom: 36,
+            }}>
+              The very roots of Papa's Bistro Catering are embedded into our commitment to luxury and tradition. Our policy is that every party must exceed your expectations.
+            </p>
+
+            <div style={{
+              borderLeft: `3px solid ${brand.champagne}`, paddingLeft: 24,
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 17, fontStyle: "italic",
+              color: brand.charcoal, lineHeight: 1.7, opacity: 0.85,
+            }}>
+              "The food was incredible as well as the service, the attention to detail was impeccable. They went above and beyond to make sure my daughter had the day of her life."
+              <div style={{ marginTop: 12, fontStyle: "normal", fontWeight: 600, fontSize: 14, letterSpacing: 2, textTransform: "uppercase", color: brand.burgundy }}>— Rian M.</div>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+// SERVICES
+function Services() {
+  const services = [
+    {
+      title: "Weddings",
+      subtitle: "A day you will remember for the rest of your life",
+      img: "assets/images/gallery/receptionwedding.jpg",
+      desc: "From intimate ceremonies to grand receptions, we craft a culinary experience as unique as your love story.",
+    },
+    {
+      title: "Quinceañeras",
+      subtitle: "Turn your dreams into reality",
+      img: "assets/images/gallery/party.jpg",
+      desc: "Celebrate this once-in-a-lifetime milestone with exquisite food, stunning presentation, and flawless service.",
+    },
+    {
+      title: "Corporate",
+      subtitle: "Put your company ahead",
+      img: "assets/images/gallery/lunchbox.jpg",
+      desc: "Executive lunch boxes, hot buffets, and full-service catering that elevates your business events.",
+    },
+    {
+      title: "Special Events",
+      subtitle: "Make it unforgettable",
+      img: "assets/images/gallery/specialevents.jpg",
+      desc: "Whatever the occasion, our team brings creativity and precision to every plate and every detail.",
+    },
+  ];
+
+  return (
+    <section id="services" style={{ background: brand.white, padding: "120px 24px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ textAlign: "center", marginBottom: 72 }}>
+            <span style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 4,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600,
+            }}>What We Do</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 48px)",
+              fontWeight: 400, color: brand.burgundy, lineHeight: 1.2, margin: "16px 0 0",
+            }}>
+              Catering for Every <span style={{ fontStyle: "italic" }}>Occasion</span>
+            </h2>
+          </div>
+        </Reveal>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24 }} className="services-grid">
+          {services.map((s, i) => (
+            <Reveal key={s.title} delay={i * 0.1}>
+              <div
+                style={{
+                  position: "relative", overflow: "hidden", borderRadius: 4,
+                  height: 420, cursor: "pointer",
+                }}
+                className="service-card"
+                onMouseEnter={e => {
+                  e.currentTarget.querySelector(".overlay").style.background = "rgba(92,17,11,0.75)";
+                  e.currentTarget.querySelector(".card-desc").style.opacity = "1";
+                  e.currentTarget.querySelector(".card-desc").style.transform = "translateY(0)";
+                  e.currentTarget.querySelector("img").style.transform = "scale(1.08)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.querySelector(".overlay").style.background = "linear-gradient(0deg, rgba(13,13,13,0.8) 0%, rgba(13,13,13,0.1) 60%)";
+                  e.currentTarget.querySelector(".card-desc").style.opacity = "0";
+                  e.currentTarget.querySelector(".card-desc").style.transform = "translateY(10px)";
+                  e.currentTarget.querySelector("img").style.transform = "scale(1)";
+                }}
+              >
+                <img src={s.img} alt={s.title} style={{
+                  width: "100%", height: "100%", objectFit: "cover",
+                  transition: "transform 0.8s cubic-bezier(0.16,1,0.3,1)",
+                }} />
+                <div className="overlay" style={{
+                  position: "absolute", inset: 0,
+                  background: "linear-gradient(0deg, rgba(13,13,13,0.8) 0%, rgba(13,13,13,0.1) 60%)",
+                  transition: "background 0.5s ease",
+                }} />
+                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: 36 }}>
+                  <h3 style={{
+                    fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 400,
+                    color: brand.white, margin: 0,
+                  }}>{s.title}</h3>
+                  <span style={{
+                    fontFamily: "'Cormorant Garamond', serif", fontSize: 15,
+                    color: brand.champagne, fontStyle: "italic",
+                  }}>{s.subtitle}</span>
+                  <p className="card-desc" style={{
+                    fontFamily: "'Cormorant Garamond', serif", fontSize: 16,
+                    color: brand.cream, lineHeight: 1.6, marginTop: 12,
+                    opacity: 0, transform: "translateY(10px)",
+                    transition: "all 0.4s ease",
+                  }}>{s.desc}</p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// MENU PREVIEW
+function MenuSection() {
+  const [activeTab, setActiveTab] = useState("breakfast");
+  const tabs = {
+    breakfast: {
+      label: "Breakfast",
+      items: [
+        { name: "Continental Breakfast", desc: "Seasonal fresh fruit, bagels, croissants, muffins & danishes with butter, jam & cream cheese" },
+        { name: "The All American Country", desc: "Scrambled eggs with cheddar, home fries, biscuits & your choice of ham, bacon, or sausage" },
+        { name: "Papa's Breakfast Burrito Bar", desc: "Bell peppers & Spanish onions, choose sausage, chicken or steak in fresh flour tortillas" },
+        { name: "Latino Style Breakfast", desc: "Arepa Pupusa, refried beans, South American corn cakes, avocado & chicken salad, huevos rancheros" },
+        { name: "The New Yorker", desc: "Smoked salmon, red onions, tomatoes, capers, dill & cream cheese with fresh bagels" },
+      ],
+    },
+    entrees: {
+      label: "Entrées",
+      items: [
+        { name: "Rosemary Rotisserie Chicken", desc: "Provençal rosemary herb chicken with green beans & garlic mashed potatoes" },
+        { name: "Herb Prime Rib", desc: "Tender herb-marinated prime rib roasted golden brown with mashed potatoes & vegetables" },
+        { name: "Florentine Salmon", desc: "Baked salmon fillet crusted with horseradish, parsley, dill & thyme" },
+        { name: "Mediterranean Stuffed Chicken", desc: "Stuffed with roasted red peppers, olives, artichoke, feta & provolone" },
+        { name: "Tuscan Grilled Chicken", desc: "In creamy white sauce with mozzarella, parmesan angel hair pasta & grilled vegetables" },
+      ],
+    },
+    sandwiches: {
+      label: "Lunch Boxes",
+      items: [
+        { name: "Bistro Chicken", desc: "Grilled chicken, provolone, mixed greens, balsamic vinaigrette & pesto on focaccia" },
+        { name: "Caribbean Jerk Chicken", desc: "Jerk chicken with mango chutney, lettuce, tomato & mango salsa on ciabatta" },
+        { name: "The Italian Hero", desc: "Genoa salami, ham, turkey, provolone, lettuce & balsamic vinaigrette on baguette" },
+        { name: "Bistro Colorado", desc: "London broil, Swiss, caramelized onion & apple with horseradish sauce on ciabatta" },
+        { name: "Executive Salad Boxes", desc: "Choose from Caesar, Greek, Cobb, Oriental Sesame, and more — individually packed" },
+      ],
+    },
+  };
+
+  return (
+    <section id="menu" style={{
+      background: brand.burgundy, padding: "120px 24px",
+      backgroundImage: "radial-gradient(circle at 20% 50%, rgba(122,30,20,0.5) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(186,174,153,0.08) 0%, transparent 40%)",
+    }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ textAlign: "center", marginBottom: 60 }}>
+            <span style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 4,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600,
+            }}>A Taste of What We Offer</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 48px)",
+              fontWeight: 400, color: brand.white, lineHeight: 1.2, margin: "16px 0 0",
+            }}>
+              Our <span style={{ fontStyle: "italic", color: brand.champagne }}>Menu</span>
+            </h2>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.1}>
+          <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 48, flexWrap: "wrap" }}>
+            {Object.entries(tabs).map(([key, val]) => (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                style={{
+                  fontFamily: "'Cormorant Garamond', serif", fontSize: 15, letterSpacing: 2,
+                  textTransform: "uppercase", fontWeight: 600, cursor: "pointer",
+                  background: activeTab === key ? brand.champagne : "transparent",
+                  color: activeTab === key ? brand.burgundy : brand.champagneMuted,
+                  border: `1px solid ${activeTab === key ? brand.champagne : "rgba(186,174,153,0.3)"}`,
+                  padding: "12px 28px", borderRadius: 2, transition: "all 0.3s",
+                }}
+              >{val.label}</button>
+            ))}
+          </div>
+        </Reveal>
+
+        <div>
+          {tabs[activeTab].items.map((item, i) => (
+            <Reveal key={item.name} delay={i * 0.05}>
+              <div style={{
+                display: "flex", justifyContent: "space-between", alignItems: "flex-start",
+                padding: "24px 0", borderBottom: "1px solid rgba(186,174,153,0.15)",
+              }} className="menu-item-row">
+                <div style={{ flex: 1 }}>
+                  <h4 style={{
+                    fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 400,
+                    color: brand.white, margin: 0,
+                  }}>{item.name}</h4>
+                  <p style={{
+                    fontFamily: "'Cormorant Garamond', serif", fontSize: 16,
+                    color: "rgba(236,230,217,0.6)", margin: "6px 0 0", lineHeight: 1.5,
+                  }}>{item.desc}</p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal delay={0.3}>
+          <div style={{ textAlign: "center", marginTop: 48 }}>
+            <a href="#contact" style={{
+              textDecoration: "none", fontFamily: "'Cormorant Garamond', serif",
+              fontSize: 14, letterSpacing: 2, textTransform: "uppercase",
+              color: brand.champagne, fontWeight: 500,
+              border: "1px solid rgba(186,174,153,0.4)", padding: "14px 36px",
+              borderRadius: 2, display: "inline-block", transition: "all 0.3s",
+            }}
+              onMouseEnter={e => { e.target.style.background = "rgba(186,174,153,0.15)"; }}
+              onMouseLeave={e => { e.target.style.background = "transparent"; }}
+            >Request Full Menu & Pricing</a>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+// GALLERY
+function Gallery() {
+  const images = [
+    { src: "assets/images/gallery/steak.jpg", span: "tall" },
+    { src: "assets/images/gallery/crabcakes.jpg", span: "normal" },
+    { src: "assets/images/gallery/salmon.jpg", span: "normal" },
+    { src: "assets/images/gallery/weddingcake.jpg", span: "normal" },
+    { src: "assets/images/gallery/champagne.jpg", span: "normal" },
+    { src: "assets/images/gallery/dec.jpg", span: "tall" },
+  ];
+
+  return (
+    <section id="gallery" style={{ background: brand.creamLight, padding: "120px 24px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ textAlign: "center", marginBottom: 60 }}>
+            <span style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 4,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600,
+            }}>Our Work</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 48px)",
+              fontWeight: 400, color: brand.burgundy, lineHeight: 1.2, margin: "16px 0 0",
+            }}>
+              Gallery of <span style={{ fontStyle: "italic" }}>Moments</span>
+            </h2>
+          </div>
+        </Reveal>
+
+        <div style={{
+          display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16,
+          gridAutoRows: 220,
+        }} className="gallery-grid">
+          {images.map((img, i) => (
+            <Reveal key={i} delay={i * 0.08}>
+              <div style={{
+                overflow: "hidden", borderRadius: 4,
+                gridRow: img.span === "tall" ? "span 2" : "span 1",
+                height: img.span === "tall" ? "100%" : 220,
+              }}>
+                <img src={img.src} alt="Catering event" style={{
+                  width: "100%", height: "100%", objectFit: "cover",
+                  transition: "transform 0.6s cubic-bezier(0.16,1,0.3,1)", cursor: "pointer",
+                }}
+                  onMouseEnter={e => e.target.style.transform = "scale(1.06)"}
+                  onMouseLeave={e => e.target.style.transform = "scale(1)"}
+                />
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// CONTACT / CTA
+function Contact() {
+  return (
+    <section id="contact" style={{ background: brand.white, padding: "120px 24px" }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+        <Reveal>
+          <div style={{ textAlign: "center", marginBottom: 60 }}>
+            <span style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 4,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600,
+            }}>Let's Create Something Beautiful</span>
+            <h2 style={{
+              fontFamily: "'Playfair Display', serif", fontSize: "clamp(32px, 4vw, 48px)",
+              fontWeight: 400, color: brand.burgundy, lineHeight: 1.2, margin: "16px 0 0",
+            }}>
+              Get in <span style={{ fontStyle: "italic" }}>Touch</span>
+            </h2>
+          </div>
+        </Reveal>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60 }} className="contact-grid">
+          <Reveal>
+            <div>
+              {[
+                { label: "Phone", value: "(301) 768-1794", icon: "\u260E" },
+                { label: "Email", value: "orders@papasbistroc.com", icon: "\u2709" },
+                { label: "Hours", value: "Mon\u2013Fri: 9AM\u20135PM\nWeekends: By appointment", icon: "\u25F7" },
+                { label: "Orders", value: "48-hour notice required for buffet orders\n3-month notice for weddings", icon: "\uD83D\uDCCB" },
+              ].map((item, i) => (
+                <div key={i} style={{ display: "flex", gap: 20, marginBottom: 32, alignItems: "flex-start" }}>
+                  <div style={{
+                    width: 48, height: 48, borderRadius: "50%", flexShrink: 0,
+                    background: brand.creamLight, display: "flex",
+                    alignItems: "center", justifyContent: "center", fontSize: 20,
+                  }}>{item.icon}</div>
+                  <div>
+                    <div style={{
+                      fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 2,
+                      textTransform: "uppercase", color: brand.champagne, fontWeight: 600, marginBottom: 4,
+                    }}>{item.label}</div>
+                    <div style={{
+                      fontFamily: "'Cormorant Garamond', serif", fontSize: 18,
+                      color: brand.charcoal, lineHeight: 1.5, whiteSpace: "pre-line",
+                    }}>{item.value}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.2}>
+            <div style={{
+              background: brand.creamLight, padding: 40, borderRadius: 4,
+              border: "1px solid rgba(186,174,153,0.2)",
+            }}>
+              <h3 style={{
+                fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 400,
+                color: brand.burgundy, margin: "0 0 24px",
+              }}>Request a Free Consultation</h3>
+              {["Your Name", "Email Address", "Phone Number"].map((placeholder) => (
+                <input
+                  key={placeholder}
+                  type="text"
+                  placeholder={placeholder}
+                  style={{
+                    width: "100%", padding: "14px 16px", marginBottom: 16,
+                    fontFamily: "'Cormorant Garamond', serif", fontSize: 16,
+                    border: "1px solid rgba(186,174,153,0.3)", borderRadius: 2,
+                    background: brand.white, color: brand.charcoal, outline: "none",
+                    boxSizing: "border-box", transition: "border-color 0.3s",
+                  }}
+                  onFocus={e => e.target.style.borderColor = brand.champagne}
+                  onBlur={e => e.target.style.borderColor = "rgba(186,174,153,0.3)"}
+                />
+              ))}
+              <select style={{
+                width: "100%", padding: "14px 16px", marginBottom: 16,
+                fontFamily: "'Cormorant Garamond', serif", fontSize: 16,
+                border: "1px solid rgba(186,174,153,0.3)", borderRadius: 2,
+                background: brand.white, color: brand.charcoal, outline: "none",
+                boxSizing: "border-box",
+              }}>
+                <option>Event Type</option>
+                <option>Wedding</option>
+                <option>Quinceañera</option>
+                <option>Corporate Event</option>
+                <option>Special Event</option>
+              </select>
+              <textarea
+                placeholder="Tell us about your event..."
+                rows={4}
+                style={{
+                  width: "100%", padding: "14px 16px", marginBottom: 20,
+                  fontFamily: "'Cormorant Garamond', serif", fontSize: 16,
+                  border: "1px solid rgba(186,174,153,0.3)", borderRadius: 2,
+                  background: brand.white, color: brand.charcoal, outline: "none",
+                  resize: "vertical", boxSizing: "border-box", transition: "border-color 0.3s",
+                }}
+                onFocus={e => e.target.style.borderColor = brand.champagne}
+                onBlur={e => e.target.style.borderColor = "rgba(186,174,153,0.3)"}
+              />
+              <button style={{
+                width: "100%", padding: "16px", border: "none", borderRadius: 2,
+                background: brand.burgundy, color: brand.cream,
+                fontFamily: "'Cormorant Garamond', serif", fontSize: 15,
+                letterSpacing: 2, textTransform: "uppercase", fontWeight: 600,
+                cursor: "pointer", transition: "all 0.3s",
+              }}
+                onMouseEnter={e => e.target.style.background = brand.burgundyLight}
+                onMouseLeave={e => e.target.style.background = brand.burgundy}
+              >Send Request</button>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// FOOTER
+function Footer() {
+  return (
+    <footer style={{
+      background: brand.black, padding: "60px 24px 40px",
+      borderTop: `3px solid ${brand.burgundy}`,
+    }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 40, marginBottom: 40 }} className="footer-flex">
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: "50%", border: `1.5px solid ${brand.champagne}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, color: brand.champagne,
+              }}>P</div>
+              <span style={{
+                fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 600,
+                color: brand.white, letterSpacing: 2, textTransform: "uppercase",
+              }}>Papa's Bistro</span>
+            </div>
+            <p style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 15, color: "rgba(236,230,217,0.5)",
+              maxWidth: 280, lineHeight: 1.6,
+            }}>Luxury and elegant catering for all your events. Over 26 years of turning ideas into spectacular celebrations.</p>
+          </div>
+
+          <div>
+            <h4 style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 3,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600, marginBottom: 16,
+            }}>Quick Links</h4>
+            {["About", "Services", "Menu", "Gallery", "Contact"].map(l => (
+              <a key={l} href={`#${l.toLowerCase()}`} style={{
+                display: "block", textDecoration: "none",
+                fontFamily: "'Cormorant Garamond', serif", fontSize: 15,
+                color: "rgba(236,230,217,0.5)", marginBottom: 8, transition: "color 0.3s",
+              }}
+                onMouseEnter={e => e.target.style.color = brand.champagne}
+                onMouseLeave={e => e.target.style.color = "rgba(236,230,217,0.5)"}
+              >{l}</a>
+            ))}
+          </div>
+
+          <div>
+            <h4 style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 3,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600, marginBottom: 16,
+            }}>Services</h4>
+            {["Weddings", "Quinceañeras", "Corporate Events", "Special Events", "Box Lunches"].map(l => (
+              <span key={l} style={{
+                display: "block", fontFamily: "'Cormorant Garamond', serif", fontSize: 15,
+                color: "rgba(236,230,217,0.5)", marginBottom: 8,
+              }}>{l}</span>
+            ))}
+          </div>
+
+          <div>
+            <h4 style={{
+              fontFamily: "'Cormorant Garamond', serif", fontSize: 13, letterSpacing: 3,
+              textTransform: "uppercase", color: brand.champagne, fontWeight: 600, marginBottom: 16,
+            }}>Connect</h4>
+            <div style={{ display: "flex", gap: 12 }}>
+              {["Facebook", "Instagram", "Pinterest"].map(s => (
+                <div key={s} style={{
+                  width: 40, height: 40, borderRadius: "50%",
+                  border: "1px solid rgba(186,174,153,0.3)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontFamily: "'Cormorant Garamond', serif", fontSize: 14, color: brand.champagneMuted,
+                  cursor: "pointer", transition: "all 0.3s",
+                }}
+                  onMouseEnter={e => { e.target.style.borderColor = brand.champagne; e.target.style.color = brand.champagne; }}
+                  onMouseLeave={e => { e.target.style.borderColor = "rgba(186,174,153,0.3)"; e.target.style.color = brand.champagneMuted; }}
+                >{s[0]}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div style={{
+          borderTop: "1px solid rgba(186,174,153,0.1)", paddingTop: 24,
+          display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
+        }}>
+          <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(236,230,217,0.3)" }}>
+            © 2026 Papa's Bistro Catering. All rights reserved.
+          </span>
+          <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(236,230,217,0.3)" }}>
+            papasbistroc.com
+          </span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// MAIN APP
+function App() {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 60);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  return (
+    <div style={{ fontFamily: "'Cormorant Garamond', serif", WebkitFontSmoothing: "antialiased" }}>
+      <style>{`
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { overflow-x: hidden; }
+
+        @keyframes scrollPulse {
+          0%, 100% { opacity: 0.3; transform: scaleY(1); }
+          50% { opacity: 0.8; transform: scaleY(1.2); }
+        }
+
+        @media (max-width: 900px) {
+          .about-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+          .services-grid { grid-template-columns: 1fr !important; }
+          .contact-grid { grid-template-columns: 1fr !important; }
+          .gallery-grid { grid-template-columns: 1fr 1fr !important; }
+          .footer-flex { flex-direction: column !important; }
+          .nav-desktop { display: none !important; }
+          .nav-mobile-toggle { display: flex !important; }
+          .menu-item-row { flex-direction: column !important; }
+        }
+
+        @media (min-width: 901px) {
+          .nav-mobile-toggle { display: none !important; }
+        }
+
+        @media (max-width: 550px) {
+          .gallery-grid { grid-template-columns: 1fr !important; }
+        }
+
+        section[id] { scroll-margin-top: 80px; }
+        ::selection { background: rgba(92,17,11,0.3); color: inherit; }
+        input::placeholder, textarea::placeholder { color: rgba(42,42,42,0.4); }
+      `}</style>
+
+      <Nav scrolled={scrolled} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+      <Hero />
+      <About />
+      <Services />
+      <MenuSection />
+      <Gallery />
+      <Contact />
+      <Footer />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
